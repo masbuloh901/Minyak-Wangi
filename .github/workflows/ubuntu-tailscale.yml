@@ -1,0 +1,31 @@
+name: Ubuntu 22 Tailscale SSH
+
+on:
+  workflow_dispatch:
+
+jobs:
+  start-tailscale:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 360
+
+    steps:
+      - name: Konfigurasi Root & SSH Password
+        run: |
+          echo "root:Cukurukuk071+!&" | sudo chpasswd
+          sudo sed -i 's/#PermitRootLogin prohibit-password/PermitRootLogin yes/' /etc/ssh/sshd_config
+          sudo sed -i 's/PasswordAuthentication no/PasswordAuthentication yes/' /etc/ssh/sshd_config
+          sudo service ssh restart
+
+      - name: Pasang dan Jalankan Tailscale
+        env:
+          TS_KEY: ${{ secrets.TAILSCALE_AUTH_KEY }}
+        run: |
+          curl -fsSL https://tailscale.com/install.sh | sh
+          sudo tailscale up --authkey=$TS_KEY --hostname=github-ubuntu-vps
+          echo "IP Tailscale VPS:"
+          tailscale ip -4
+
+      - name: Tahan Runner (Maks 6 Jam)
+        run: |
+          echo "Server aktif di jaringan Tailscale port 22!"
+          sleep 21600
